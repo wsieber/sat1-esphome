@@ -71,6 +71,11 @@ micro_wake_word:
     # Are Two (R2), Wake Word Studio 2026-11-02 21:22 run, as on the XVF3800s at 0.98 and window 7.
     - id: are_two
       model: .esphome/test_models/are_two_20261102/are_two.json
+    # Trial, local and unpublished: Frederick, Wake Word Studio 2026-11-25 16:08 UTC run (75k/80k,
+    # sha256 d86bc5c4..., Studio score 0.053, the best yet), as on the XVF3800s at 0.98 and window 5.
+    # The Studio's own frederick.json has fields ESPHome rejects; this one is a plain manifest.
+    - id: frederick
+      model: .esphome/test_models/frederick_20261125/frederick.json
 
 update:
   - platform: http_request
