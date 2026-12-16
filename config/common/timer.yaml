@@ -20,6 +20,8 @@ switch:
       # web UI's status label - never call disable_model: stop directly, see voice_assistant.yaml)
       - script.execute: stop_word_disarm
       - script.execute: disable_repeat
+      # Back to the cutoffs for Home Assistant verifying the wake word, if it does
+      - script.execute: apply_wake_word_sensitivity
       # Stop any current annoucement (ie: stop the timer ring mid playback)
       - if:
           condition:
@@ -40,6 +42,8 @@ switch:
       - script.stop: timer_remote_ring_loop
       - script.execute: timer_remote_ring_stop
     on_turn_on:
+      # A wake word stops the timer locally, without verification, so use the normal cutoffs
+      - script.execute: apply_wake_word_sensitivity
       # Duck audio
       - script.execute: audio_gain_reconcile
       # Enable stop wake word (through the wrapper - see on_turn_off above)

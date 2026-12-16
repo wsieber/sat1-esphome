@@ -44,7 +44,7 @@ void LD2450Handler::create_and_register_entities() {
     this->runtime_presence_binary_sensor_.reset(new Satellite1RadarDynamicBinarySensor());
     this->runtime_presence_binary_sensor_->configure_dynamic("Room Presence", ENTITY_CATEGORY_NONE, false,
                                                              this->device_class_meta_.occupancy);
-    App.register_binary_sensor(this->runtime_presence_binary_sensor_.get());
+    SAT1_RADAR_REGISTER(App.register_binary_sensor(this->runtime_presence_binary_sensor_.get()));
     this->presence_sensor = this->runtime_presence_binary_sensor_.get();
   }
 
@@ -52,7 +52,7 @@ void LD2450Handler::create_and_register_entities() {
     this->runtime_radar_firmware_text_sensor_.reset(new Satellite1RadarDynamicTextSensor());
     this->runtime_radar_firmware_text_sensor_->configure_dynamic("Radar Firmware", ENTITY_CATEGORY_DIAGNOSTIC, false,
                                                                  this->icon_meta_.chip);
-    App.register_text_sensor(this->runtime_radar_firmware_text_sensor_.get());
+    SAT1_RADAR_REGISTER(App.register_text_sensor(this->runtime_radar_firmware_text_sensor_.get()));
     this->version_text_sensor = this->runtime_radar_firmware_text_sensor_.get();
   }
 
@@ -60,7 +60,7 @@ void LD2450Handler::create_and_register_entities() {
     this->runtime_target_state_text_sensor_.reset(new Satellite1RadarDynamicTextSensor());
     this->runtime_target_state_text_sensor_->configure_dynamic("Radar Target", ENTITY_CATEGORY_NONE, false,
                                                                this->icon_meta_.motion_sensor);
-    App.register_text_sensor(this->runtime_target_state_text_sensor_.get());
+    SAT1_RADAR_REGISTER(App.register_text_sensor(this->runtime_target_state_text_sensor_.get()));
     this->target_state_text_sensor = this->runtime_target_state_text_sensor_.get();
   }
 
@@ -70,7 +70,7 @@ void LD2450Handler::create_and_register_entities() {
       this->runtime_target_count_sensor_->configure_dynamic("Radar Targets Total", ENTITY_CATEGORY_NONE, false, 0, 0,
                                                             this->icon_meta_.account_multiple, true,
                                                             sensor::STATE_CLASS_MEASUREMENT, 0);
-      App.register_sensor(this->runtime_target_count_sensor_.get());
+      SAT1_RADAR_REGISTER(App.register_sensor(this->runtime_target_count_sensor_.get()));
       this->target_count = this->runtime_target_count_sensor_.get();
     }
 
@@ -79,7 +79,7 @@ void LD2450Handler::create_and_register_entities() {
       this->runtime_still_target_count_sensor_->configure_dynamic("Radar Targets Still", ENTITY_CATEGORY_NONE, false, 0,
                                                                   0, this->icon_meta_.account, true,
                                                                   sensor::STATE_CLASS_MEASUREMENT, 0);
-      App.register_sensor(this->runtime_still_target_count_sensor_.get());
+      SAT1_RADAR_REGISTER(App.register_sensor(this->runtime_still_target_count_sensor_.get()));
       this->still_target_count = this->runtime_still_target_count_sensor_.get();
     }
 
@@ -88,7 +88,7 @@ void LD2450Handler::create_and_register_entities() {
       this->runtime_moving_target_count_sensor_->configure_dynamic("Radar Targets Moving", ENTITY_CATEGORY_NONE, false,
                                                                    0, 0, this->icon_meta_.account_arrow_right, true,
                                                                    sensor::STATE_CLASS_MEASUREMENT, 0);
-      App.register_sensor(this->runtime_moving_target_count_sensor_.get());
+      SAT1_RADAR_REGISTER(App.register_sensor(this->runtime_moving_target_count_sensor_.get()));
       this->moving_target_count = this->runtime_moving_target_count_sensor_.get();
     }
   }
@@ -113,7 +113,7 @@ void LD2450Handler::create_and_register_entities() {
                                                                     this->icon_meta_.motion_sensor);
         break;
     }
-    App.register_text_sensor(this->runtime_zone_state_text_sensor_[i].get());
+    SAT1_RADAR_REGISTER(App.register_text_sensor(this->runtime_zone_state_text_sensor_[i].get()));
     this->zone_state[i] = this->runtime_zone_state_text_sensor_[i].get();
   }
 
@@ -122,7 +122,7 @@ void LD2450Handler::create_and_register_entities() {
     this->runtime_factory_reset_button_->configure_dynamic("Radar Factory Reset", ENTITY_CATEGORY_DIAGNOSTIC, false,
                                                            this->icon_meta_.factory);
     this->runtime_factory_reset_button_->add_on_press_callback([this]() { this->factory_reset(); });
-    App.register_button(this->runtime_factory_reset_button_.get());
+    SAT1_RADAR_REGISTER(App.register_button(this->runtime_factory_reset_button_.get()));
   }
 
   if (this->runtime_restart_button_ == nullptr) {
@@ -130,7 +130,7 @@ void LD2450Handler::create_and_register_entities() {
     this->runtime_restart_button_->configure_dynamic("Radar Restart", ENTITY_CATEGORY_DIAGNOSTIC, false,
                                                      this->icon_meta_.restart);
     this->runtime_restart_button_->add_on_press_callback([this]() { this->restart(); });
-    App.register_button(this->runtime_restart_button_.get());
+    SAT1_RADAR_REGISTER(App.register_button(this->runtime_restart_button_.get()));
   }
 }
 

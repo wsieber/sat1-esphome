@@ -1,7 +1,7 @@
 # Vendored mixer — FutureProofHomes
 
 This directory is a **byte-identical copy of upstream ESPHome's `mixer` component**, pinned to the
-exact version in `requirements.txt` (currently **2026.10.2**), **except for one addition**, marked
+exact version in `requirements.txt` (currently **2026.12.0b1**), **except for one addition**, marked
 with `// FPH:`.
 
 ## The one diff

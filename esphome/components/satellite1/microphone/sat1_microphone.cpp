@@ -167,6 +167,10 @@ void Sat1Microphone::configure_stream_settings_() {
   if (this->slot_mode_ == I2S_SLOT_MODE_STEREO) {
     channel_count = 2;
   }
+  this->i2s_channel_count_ = channel_count;
+  if (this->mirror_channel_1_) {
+    channel_count += 1;
+  }
   // report 16kHz sample rate, as the 48kHz i2s samples will be subsampled to 16kHz
   this->audio_stream_info_ = audio::AudioStreamInfo(bits_per_sample, channel_count, 16000);
 }
@@ -232,8 +236,13 @@ void Sat1Microphone::mic_task(void *params) {
   xEventGroupSetBits(this_microphone->event_group_, MicrophoneEventGroupBits::TASK_STARTING);
 
   {  // Ensures the samples vector is freed when the task stops
-    // read 3 times the amount of bytes as we need to subsample from 48 kHz to 16 kHz
-    const size_t bytes_to_read = 3 * this_microphone->audio_stream_info_.ms_to_bytes(READ_DURATION_MS);
+    // read 3 times the amount of bytes as we need to subsample from 48 kHz to 16 kHz. Sized from the I2S channels,
+    // since a mirrored channel 1 makes the stream wider than the bus.
+    const uint8_t i2s_channels = this_microphone->i2s_channel_count_;
+    const uint8_t stream_channels = this_microphone->audio_stream_info_.get_channels();
+    const bool mirror_channel_1 = this_microphone->mirror_channel_1_;
+    const size_t bytes_to_read =
+        3 * this_microphone->audio_stream_info_.ms_to_frames(READ_DURATION_MS) * i2s_channels * sizeof(int32_t);
     std::vector<uint8_t> samples;
     samples.reserve(bytes_to_read);
 
@@ -244,10 +253,24 @@ void Sat1Microphone::mic_task(void *params) {
         size_t bytes_read = this_microphone->read_(samples.data(), bytes_to_read, 2 * pdMS_TO_TICKS(READ_DURATION_MS));
         size_t samples_read = bytes_read / sizeof(int32_t);
         int32_t *samples_32 = reinterpret_cast<int32_t *>(samples.data());
-        for (size_t i = 0; i < samples_read; i += 3) {
-          samples_32[i / 3] = samples_32[i];
+        if (mirror_channel_1) {
+          // Same subsampling as below, with channel 1 written twice. In place is safe: frame f writes indices
+          // 3f..3f+2 and reads 6f and 6f+3, so nothing is overwritten before it is read.
+          const size_t frames = samples_read / (3 * 2);
+          for (size_t f = 0; f < frames; ++f) {
+            const int32_t channel_0 = samples_32[6 * f];
+            const int32_t channel_1 = samples_32[6 * f + 3];
+            samples_32[3 * f] = channel_0;
+            samples_32[3 * f + 1] = channel_1;
+            samples_32[3 * f + 2] = channel_1;
+          }
+          samples.resize(frames * 3 * sizeof(int32_t));
+        } else {
+          for (size_t i = 0; i < samples_read; i += 3) {
+            samples_32[i / 3] = samples_32[i];
+          }
+          samples.resize((samples_read / 3) * sizeof(int32_t));
         }
-        samples.resize((samples_read / 3) * sizeof(int32_t));
         if (samples.empty()) {
           // A read that timed out has nothing to hand on, and consumers read an empty chunk as a
           // failed write rather than as no data - micro_wake_word logs a ring-buffer overflow for
@@ -264,8 +287,8 @@ void Sat1Microphone::mic_task(void *params) {
           std::fill(samples.begin(), samples.end(), 0);
         } else {
           this_microphone->satellite_->microphone_mute().filter_samples(
-              reinterpret_cast<int32_t *>(samples.data()), samples.size() / sizeof(int32_t),
-              this_microphone->num_of_channels(), this_microphone->software_mute_channels_, millis());
+              reinterpret_cast<int32_t *>(samples.data()), samples.size() / sizeof(int32_t), stream_channels,
+              this_microphone->software_mute_channels_, millis());
         }
         this_microphone->data_callbacks_.call(samples);
       } else {

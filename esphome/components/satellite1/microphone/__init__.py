@@ -31,7 +31,9 @@ DEPENDENCIES = ["i2s_audio", "satellite1"]
 CONF_ADC_PIN = "adc_pin"
 CONF_ADC_TYPE = "adc_type"
 CONF_CORRECT_DC_OFFSET = "correct_dc_offset"
+CONF_MIRROR_CHANNEL_1 = "mirror_channel_1"
 CONF_PDM = "pdm"
+CONF_SOFTWARE_MUTE_CHANNELS = "software_mute_channels"
 
 
 Sat1Microphone = i2s_audio_ns.class_("Sat1Microphone", I2SAudioIn, microphone.Microphone, cg.Component)
@@ -59,11 +61,22 @@ def _validate_channel(config):
     return config
 
 
+def _validate_mirror_channel_1(config):
+    if config[CONF_MIRROR_CHANNEL_1]:
+        if config[CONF_CHANNEL] != CONF_STEREO:
+            raise cv.Invalid(f"{CONF_MIRROR_CHANNEL_1} needs a {CONF_STEREO} microphone.")
+    elif 2 in config[CONF_SOFTWARE_MUTE_CHANNELS]:
+        raise cv.Invalid(f"Channel 2 only exists with {CONF_MIRROR_CHANNEL_1}.")
+    return config
+
+
 def _set_num_channels_from_config(config):
     if config[CONF_CHANNEL] in (CONF_LEFT, CONF_RIGHT):
         config[CONF_NUM_CHANNELS] = 1
     else:
         config[CONF_NUM_CHANNELS] = 2
+    if config[CONF_MIRROR_CHANNEL_1]:
+        config[CONF_NUM_CHANNELS] += 1
 
     return config
 
@@ -103,8 +116,10 @@ BASE_SCHEMA = microphone.MICROPHONE_SCHEMA.extend(
         {
             cv.Optional(CONF_CORRECT_DC_OFFSET, default=False): cv.boolean,
             cv.GenerateID("satellite1_id"): cv.use_id(Satellite1),
-            cv.Optional("software_mute_channels", default=[0, 1]): cv.All(
-                cv.ensure_list(cv.int_range(min=0, max=1)), cv.Length(min=1, max=2)
+            # Adds channel 2, a copy of channel 1 that software mute can silence on its own
+            cv.Optional(CONF_MIRROR_CHANNEL_1, default=False): cv.boolean,
+            cv.Optional(CONF_SOFTWARE_MUTE_CHANNELS, default=[0, 1]): cv.All(
+                cv.ensure_list(cv.int_range(min=0, max=2)), cv.Length(min=1, max=3)
             ),
         }
     )
@@ -131,6 +146,7 @@ CONFIG_SCHEMA = cv.All(
     _supported_satellite1_settings,
     _validate_esp32_variant,
     _validate_channel,
+    _validate_mirror_channel_1,
     _set_num_channels_from_config,
     _set_stream_limits,
     validate_mclk_divisible_by_3,
@@ -152,7 +168,8 @@ async def to_code(config):
     await microphone.register_microphone(var, config)
     satellite = await cg.get_variable(config["satellite1_id"])
     cg.add(var.set_satellite(satellite))
-    cg.add(var.set_software_mute_channels(sum(1 << channel for channel in set(config["software_mute_channels"]))))
+    cg.add(var.set_software_mute_channels(sum(1 << channel for channel in set(config[CONF_SOFTWARE_MUTE_CHANNELS]))))
+    cg.add(var.set_mirror_channel_1(config[CONF_MIRROR_CHANNEL_1]))
 
     if config[CONF_ADC_TYPE] == "internal":
         variant = esp32.get_esp32_variant()

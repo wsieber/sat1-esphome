@@ -55,13 +55,7 @@ ota:
 micro_wake_word:
   id: mww
   models:
-    # Star Command, Wake Word Studio 2026-11-10 00:58 UTC run (75k/50k), local and unpublished
-    # (config/.esphome is gitignored, so a fresh clone needs the file), at 0.98 and window 7 as on the
-    # XVF3800s. Kept 2026-11-11 after a day on the XVF3800s; Frederick and Alfred were retired for it.
-    # From 2026-11-13, as on the XVF3800s: the 2026-11-11 21:14 UTC retrain as "Star Come And" (newer Studio,
-    # 75k/80k, sha256 2afea52c...), still named Star Command, at the Studio's 0.94 and window 5.
-    - id: star_command
-      model: .esphome/test_models/star_command_20261111/star_command.json
+    # Star Command removed 2026-12-11 (user's choice); it stays on the XVF3800s.
     # Trial, local and unpublished (config/.esphome is gitignored, so a fresh clone needs the file):
     # Are Two (R2), Wake Word Studio 2026-11-02 21:22 run, as on the XVF3800s at 0.98 and window 7.
     - id: are_two
@@ -74,6 +68,25 @@ micro_wake_word:
     - id: yo_frederick
       model: .esphome/test_models/yo_frederick_20261130/yo_frederick.json
       probability_cutoff: 0.94
+    # From 2026-12-10, local and unpublished, as on the XVF3800s: Hey Fred, Wake Word Studio 2026-12-09
+    # run (Studio 0.99/5, recall 0.993 at 0.21 false accepts/hour), at 0.96 (the Studio's 0.99 stopped
+    # responding at ~10 ft on the XVF3800). Home Assistant checks it (Voice Support on .246).
+    - id: hey_fred
+      model: .esphome/test_models/hey_fred_20261209/hey_fred.json
+      probability_cutoff: 0.96
+    # From 2026-12-11, local and unpublished, as on the XVF3800s: Hey Uncle Fred, Wake Word Studio
+    # 2026-12-11 run (Studio 0.98/5, recall 0.980 at 0.10 false accepts/hour), at 0.96 as Hey Fred (no
+    # misses at any distance in a day on .183). Lowered to 0.93 on 2026-12-16: real wakes sat right at 0.96.
+    # Home Assistant checks it (Voice Support on .246).
+    - id: hey_uncle_fred
+      model: .esphome/test_models/hey_uncle_fred_20261211/hey_uncle_fred.json
+      probability_cutoff: 0.93
+    # From 2026-12-12, local and unpublished, as on the XVF3800s: Spock, Wake Word Studio 2026-12-11
+    # run (Studio 0.93/5, recall 0.993 at 0 false accepts/hour on validation), at 0.96 as Hey Fred
+    # (worked well in a day on .169). Home Assistant checks it (Voice Support on .246).
+    - id: spock
+      model: .esphome/test_models/spock_20261211/spock.json
+      probability_cutoff: 0.96
 
 update:
   - platform: http_request

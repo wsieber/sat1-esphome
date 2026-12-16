@@ -556,7 +556,7 @@ void MwwRuntimeLoader::apply_cutoff_(uint8_t i, uint8_t value, uint8_t noise, ui
   s.tn_hi = value != 0 ? hi : 0;
   // Deliberately also while this slot's tune session is live: applying the recommendation is the
   // session's confirm step, and the floor has to yield to the real threshold for it.
-  model->set_probability_cutoff(value != 0 ? value : model->get_default_probability_cutoff());
+  model->set_probability_cutoff(this->effective_cutoff_(s, model));
   ESP_LOGI(TAG, "Sensitivity for \"%s\": cutoff %u%s", s.word.c_str(), model->get_probability_cutoff(),
            value == 0 ? " (model default)" : " (tuned)");
   this->save_slot_(i);
@@ -640,7 +640,27 @@ void MwwRuntimeLoader::apply_configured_cutoff_(Slot &s) {
   auto *model = this->mww_->get_model_by_id(s.model_id);
   if (model == nullptr)
     return;
-  model->set_probability_cutoff(s.cutoff != 0 ? s.cutoff : model->get_default_probability_cutoff());
+  model->set_probability_cutoff(this->effective_cutoff_(s, model));
+}
+
+uint8_t MwwRuntimeLoader::effective_cutoff_(const Slot &s, micro_wake_word::WakeWordModel *model) const {
+  const uint8_t base = s.cutoff != 0 ? s.cutoff : model->get_default_probability_cutoff();
+  return this->verifying_ ? std::min(base, this->verifying_cutoff_) : base;
+}
+
+void MwwRuntimeLoader::set_verifying(bool on, uint8_t cutoff) {
+  if (on == this->verifying_ && cutoff == this->verifying_cutoff_)
+    return;
+  this->verifying_ = on;
+  this->verifying_cutoff_ = cutoff;
+  const int8_t tuning = this->tune_slot_.load(std::memory_order_relaxed);
+  for (uint8_t i = 0; i < WL_SLOTS; i++) {
+    if (tuning == static_cast<int8_t>(i))
+      continue;
+    this->apply_configured_cutoff_(this->slots_[i]);
+  }
+  ESP_LOGI(TAG, "Home Assistant wake word verification %s (slot cutoffs capped at %u)", on ? "on" : "off",
+           on ? cutoff : 255);
 }
 
 void MwwRuntimeLoader::apply_tune_(uint8_t i, bool on) {
@@ -1496,8 +1516,8 @@ void MwwRuntimeLoader::finalize_job_() {
     // September 23 2026: a fresh download opened its first tune wearing the old word's amber dot).
     this->clear_track_tele_(j.slot);
   }
-  if (s.cutoff != 0 && loaded != nullptr)
-    loaded->set_probability_cutoff(s.cutoff);
+  if (loaded != nullptr && (s.cutoff != 0 || this->verifying_))
+    loaded->set_probability_cutoff(this->effective_cutoff_(s, loaded));
   this->save_slot_(j.slot);
   j.data.reset();
   this->reconcile_after_ms_ = millis_64() + 3000;

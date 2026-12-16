@@ -4,6 +4,10 @@
 
 #include <cinttypes>
 
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+#include <hal/i2s_ll.h>
+#endif
+
 #include "esphome/core/log.h"
 
 namespace esphome {
@@ -11,7 +15,10 @@ namespace i2s_audio {
 
 static const char *const TAG = "i2s_audio";
 
-#if defined(USE_ESP_IDF) && (ESP_IDF_VERSION_MAJOR >= 5)
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+// ESP-IDF 6 dropped SOC_I2S_NUM; the driver counts the controllers with I2S_LL_INST_NUM
+static const int I2S_NUM_MAX = I2S_LL_INST_NUM;
+#elif defined(USE_ESP_IDF) && (ESP_IDF_VERSION_MAJOR >= 5)
 static const uint8_t I2S_NUM_MAX = SOC_I2S_NUM;  // because IDF 5+ took this away :(
 #endif
 
@@ -31,7 +38,7 @@ void I2SAudioBase::dump_i2s_settings() const {
 }
 
 void I2SPortComponent::setup() {
-  static i2s_port_t next_port_num = I2S_NUM_0;
+  static int next_port_num = I2S_NUM_0;
 
   if (next_port_num >= I2S_NUM_MAX) {
     ESP_LOGE(TAG, "Too many I2S Audio components!");
@@ -40,7 +47,7 @@ void I2SPortComponent::setup() {
   }
 
   this->port_ = next_port_num;
-  next_port_num = (i2s_port_t) (next_port_num + 1);
+  next_port_num++;
 
   ESP_LOGCONFIG(TAG, "Setting up I2S Audio...");
 }

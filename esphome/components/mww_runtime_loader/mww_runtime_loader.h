@@ -251,6 +251,11 @@ class MwwRuntimeLoader : public Component {
   /// change pulls) and the legacy connection drop stands down; an unwired build keeps the drop.
   Trigger<> *get_wake_word_set_changed_trigger() { return &this->set_changed_trigger_; }
   void set_reload_via_yaml(bool v) { this->reload_via_yaml_ = v; }
+  /// While Home Assistant verifies wake word detections (voice_assistant wake_word_audio), local
+  /// detection only proposes a wake, so both slot words drop to at most `cutoff`. Off restores each
+  /// slot's own sensitivity. A live tune session keeps its probe floor either way.
+  void set_verifying(bool on, uint8_t cutoff);
+  bool is_verifying() const { return this->verifying_; }
 
   /* ---- httpd-task-safe API, called by satellite1_web_ui ---- */
 
@@ -495,6 +500,10 @@ class MwwRuntimeLoader : public Component {
   void end_tune_(bool expired);
   /// Puts a slot's model back on its configured threshold: the tuned value, or the model default.
   void apply_configured_cutoff_(Slot &s);
+  /// The slot's own cutoff (tuned or model default), capped by the verifying cutoff while on.
+  uint8_t effective_cutoff_(const Slot &s, micro_wake_word::WakeWordModel *model) const;
+  bool verifying_{false};
+  uint8_t verifying_cutoff_{204};
   /// The internal stop model, or nullptr on a build without one. Main loop only.
   micro_wake_word::WakeWordModel *stop_model_();
   /// Puts the stop model back on its configured threshold.

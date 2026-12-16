@@ -1,6 +1,8 @@
 #pragma once
 
 #include "esphome/core/component.h"
+#include "esphome/core/macros.h"
+#include "esphome/core/version.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/button/button.h"
@@ -10,6 +12,19 @@
 
 namespace esphome {
 namespace satellite1_radar {
+
+/// ESPHome 2026.12 builds the entity lists at codegen (fixed-size PROGMEM arrays) and rejects
+/// App.register_*() at run time with a static_assert. These entities only exist once a module
+/// answers on the UART, so on 2026.12+ they are created and fed but not listed: the radar still
+/// drives presence logic and the web UI, it just exposes no Home Assistant entities.
+/// TODO: declare the radar entity set at codegen to restore them.
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 12, 0)
+#define SAT1_RADAR_REGISTER(call) \
+  do { \
+  } while (0)
+#else
+#define SAT1_RADAR_REGISTER(call) call
+#endif
 
 /// Places everything this component heap-allocates at detect time in PSRAM.
 ///

@@ -78,7 +78,15 @@ switch:
       # Stop capture without cancelling a response that no longer uses the mic.
       - if:
           condition:
-            lambda: return id(va_microphone_source).is_running();
+            lambda: |-
+              if (id(va).is_wake_word_audio_active() || id(va).is_wake_word_audio_buffering()) {
+                // The microphone stays open between runs to buffer wake word audio, so the phase tells
+                // whether a run is still listening
+                const int phase = id(voice_assistant_phase);
+                return id(va).is_running() && (phase != ${voice_assist_thinking_phase_id}) &&
+                       (phase != ${voice_assist_replying_phase_id});
+              }
+              return id(va_microphone_source).is_running();
           then:
             - voice_assistant.stop:
       - script.execute: control_leds

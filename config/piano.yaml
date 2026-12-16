@@ -10,3 +10,4 @@ api:
 
 wifi:
   use_address: 192.168.41.178
+  power_save_mode: none

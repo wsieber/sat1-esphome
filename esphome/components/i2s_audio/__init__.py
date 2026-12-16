@@ -1,6 +1,6 @@
 from esphome import pins
 import esphome.codegen as cg
-from esphome.components.esp32 import get_esp32_variant
+from esphome.components.esp32 import get_esp32_variant, include_builtin_idf_component
 from esphome.components.esp32.const import (
     VARIANT_ESP32,
     VARIANT_ESP32S2,
@@ -256,6 +256,8 @@ FINAL_VALIDATE_SCHEMA = _final_validate
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+    # ESPHome excludes ESP-IDF's I2S driver unless a component asks for it
+    include_builtin_idf_component("esp_driver_i2s")
     cg.add(var.set_i2s_role(I2S_ROLE_OPTIONS[config[CONF_I2S_MODE]]))
     if CONF_ACCESS_GUARD in config:
         access_guard = await cg.process_lambda(config[CONF_ACCESS_GUARD], [], return_type=cg.bool_)

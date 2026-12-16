@@ -30,6 +30,8 @@ class Sat1Microphone : public I2SAudioIn, public microphone::Microphone, public 
   void set_correct_dc_offset(bool correct_dc_offset) { this->correct_dc_offset_ = correct_dc_offset; }
   void set_satellite(satellite1::Satellite1 *satellite) { this->satellite_ = satellite; }
   void set_software_mute_channels(uint8_t channels) { this->software_mute_channels_ = channels; }
+  /// @brief Adds channel 2, a copy of channel 1, so software mute can silence the copy while channel 1 stays local.
+  void set_mirror_channel_1(bool mirror_channel_1) { this->mirror_channel_1_ = mirror_channel_1; }
 
  protected:
   /// @brief Starts the I2S driver. Updates the ``audio_stream_info_`` member variable with the current setttings.
@@ -57,6 +59,9 @@ class Sat1Microphone : public I2SAudioIn, public microphone::Microphone, public 
   bool correct_dc_offset_;
   satellite1::Satellite1 *satellite_{nullptr};
   uint8_t software_mute_channels_{0xFF};
+  bool mirror_channel_1_{false};
+  // Channels on the I2S bus; the stream adds one more when channel 1 is mirrored
+  uint8_t i2s_channel_count_{2};
   int32_t dc_offset_{0};
 };
 

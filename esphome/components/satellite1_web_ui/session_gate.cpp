@@ -27,8 +27,11 @@
 
 #include <esp_http_server.h>
 #include <esp_random.h>
+#include <mbedtls/build_info.h>
 #include <mbedtls/md.h>
-#include <mbedtls/sha256.h>
+#if MBEDTLS_VERSION_MAJOR >= 4
+#include <psa/crypto.h>
+#endif
 
 namespace esphome {
 namespace satellite1_web_ui {
@@ -56,10 +59,50 @@ static void to_hex_(const uint8_t *in, size_t n, char *out) {
   out[n * 2] = '\0';
 }
 
+// mbedtls 4 (ESP-IDF 6) made the legacy hash/HMAC entry points private; PSA is the public API
+// there. HMAC is built from plain PSA hash operations (RFC 2104) instead of psa_mac_compute so no
+// key slot has to be imported and destroyed per call. ESP-IDF runs psa_crypto_init() at startup.
+#if MBEDTLS_VERSION_MAJOR >= 4
+static void sha256_(const uint8_t *msg, size_t msg_len, uint8_t out[32]) {
+  size_t len = 0;
+  psa_hash_compute(PSA_ALG_SHA_256, msg, msg_len, out, 32, &len);
+}
+
+static void hmac_sha256_(const uint8_t *key, size_t key_len, const uint8_t *msg, size_t msg_len, uint8_t out[32]) {
+  uint8_t k[64] = {0};
+  if (key_len > sizeof(k)) {
+    sha256_(key, key_len, k);
+  } else {
+    memcpy(k, key, key_len);
+  }
+  uint8_t pad[64];
+  uint8_t inner[32];
+  size_t len = 0;
+  psa_hash_operation_t op = PSA_HASH_OPERATION_INIT;
+  for (size_t i = 0; i < sizeof(pad); i++)
+    pad[i] = k[i] ^ 0x36;
+  psa_hash_setup(&op, PSA_ALG_SHA_256);
+  psa_hash_update(&op, pad, sizeof(pad));
+  psa_hash_update(&op, msg, msg_len);
+  psa_hash_finish(&op, inner, sizeof(inner), &len);
+  for (size_t i = 0; i < sizeof(pad); i++)
+    pad[i] = k[i] ^ 0x5c;
+  op = PSA_HASH_OPERATION_INIT;
+  psa_hash_setup(&op, PSA_ALG_SHA_256);
+  psa_hash_update(&op, pad, sizeof(pad));
+  psa_hash_update(&op, inner, sizeof(inner));
+  psa_hash_finish(&op, out, 32, &len);
+}
+#else
+static void sha256_(const uint8_t *msg, size_t msg_len, uint8_t out[32]) {
+  mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), msg, msg_len, out);
+}
+
 static void hmac_sha256_(const uint8_t *key, size_t key_len, const uint8_t *msg, size_t msg_len, uint8_t out[32]) {
   const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
   mbedtls_md_hmac(md, key, key_len, msg, msg_len, out);
 }
+#endif
 
 /// JSON-escapes src into out (quote, backslash, control characters), truncating whole escapes when
 /// out fills. The gate hand-rolls its JSON into fixed buffers, and whoami's `fn` is the one field
@@ -781,7 +824,7 @@ void SessionGate::handle_login_(AsyncWebServerRequest *request) {
       // longer than the submit handler. The message is the caller's copy of the nonce, which the
       // constant-time check above proved identical to the one just burned.
       uint8_t pw_hash[32];
-      mbedtls_sha256(reinterpret_cast<const uint8_t *>(this->password_.c_str()), this->password_.size(), pw_hash, 0);
+      sha256_(reinterpret_cast<const uint8_t *>(this->password_.c_str()), this->password_.size(), pw_hash);
       uint8_t mac[32];
       hmac_sha256_(pw_hash, sizeof(pw_hash), reinterpret_cast<const uint8_t *>(n->value().c_str()), n->value().size(),
                    mac);
@@ -910,7 +953,7 @@ void SessionGate::handle_password_(AsyncWebServerRequest *request) {
   bool proof_ok = false;
   if (nonce_ok) {
     uint8_t pw_hash[32];
-    mbedtls_sha256(reinterpret_cast<const uint8_t *>(this->password_.c_str()), this->password_.size(), pw_hash, 0);
+    sha256_(reinterpret_cast<const uint8_t *>(this->password_.c_str()), this->password_.size(), pw_hash);
     uint8_t mac[32];
     hmac_sha256_(pw_hash, sizeof(pw_hash), reinterpret_cast<const uint8_t *>(n->value().c_str()), n->value().size(),
                  mac);
