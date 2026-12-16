@@ -13,12 +13,9 @@ substitutions:
   component_name: Core
 
   esp32_fw_version: dev
-  # A pre-release of Satellite1-XMOS feature/speaker_eq_dsp_4y1x: the first XMOS with the speaker
-  # EQ the Audio > Equalizer page drives. Swap in a real release once that branch ships. Dev
-  # pre-releases rank below the minimum supported XMOS version, so xflash sets skip_version_check.
-  # Kept over v0.2.2-beta.1's v1.1.0-beta.2 (audio pipeline memory fix) when that release was merged
-  # on 2026-11-29: beta.2 has no speaker EQ. Move on once one XMOS build carries both.
-  xmos_fw_version: "v1.1.0-dev.25"
+  # Satellite1-XMOS v1.2.0-beta.0 (2026-12-15): v1.1.0's audio-pipeline memory/crash fix plus the
+  # speaker EQ the Audio > Equalizer page drives. Replaces the v1.1.0-dev.25 EQ test build.
+  xmos_fw_version: "v1.2.0-beta.0"
   # Empty embeds the GitHub release named by xmos_fw_version. To embed a local XMOS build instead,
   # pass absolute paths on the command line along with its version:
   #   esphome -s xmos_fw_version v1.1.0-dev.8 -s xmos_fw_image /abs/x.factory.bin \
@@ -239,9 +236,6 @@ satellite1:
 memory_flasher:
   - platform: satellite1
     id: xflash
-    # The embedded v1.1.0-dev.25 ranks below the v1.1.0-alpha.0 minimum. Drop this once
-    # xmos_fw_version names an alpha or later release.
-    skip_version_check: true
     embed_flash_image:
       image_version: ${xmos_fw_version}
       image_file: ${ xmos_fw_image or "https://github.com/FutureProofHomes/Satellite1-XMOS/releases/download/" ~ xmos_fw_version ~ "/satellite1_xmos.factory.bin" }
