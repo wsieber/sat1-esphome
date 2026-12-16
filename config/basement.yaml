@@ -1,4 +1,4 @@
-# Theater Sat1 c2f5b8 (satellite1-c2f5b8, 192.168.41.180): for `esphome logs config/theater.yaml`.
+# Basement db7c80 (satellite1-db7c80, 192.168.41.181): for `esphome logs config/basement.yaml`.
 # Flash with satellite1.yaml as usual; this only adds the API key Home Assistant gave this device,
 # which the command line needs to connect. The key lives in the gitignored secrets.yaml.
 packages:
@@ -6,8 +6,8 @@ packages:
 
 api:
   encryption:
-    key: !secret theater_api_key
+    key: !secret basement_api_key
 
 wifi:
-  use_address: 192.168.41.180
+  use_address: 192.168.41.181
   power_save_mode: none

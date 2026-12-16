@@ -1,4 +1,4 @@
-# Garage db7c80 (satellite1-db7c80, 192.168.41.181): for `esphome logs config/garage.yaml`.
+# Garage 4e23f8 (satellite1-4e23f8, 192.168.41.178): for `esphome logs config/garage.yaml`.
 # Flash with satellite1.yaml as usual; this only adds the API key Home Assistant gave this device,
 # which the command line needs to connect. The key lives in the gitignored secrets.yaml.
 packages:
@@ -9,5 +9,5 @@ api:
     key: !secret garage_api_key
 
 wifi:
-  use_address: 192.168.41.181
+  use_address: 192.168.41.178
   power_save_mode: none
