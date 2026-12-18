@@ -11,6 +11,7 @@
 #include <atomic>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace esphome::wake_verify {
@@ -37,6 +38,7 @@ class WakeVerify : public Component {
   void set_decision_timeout_ms(uint32_t ms) { this->decision_timeout_ms_ = ms; }
   void set_match_threshold(float threshold) { this->match_threshold_ = threshold; }
   void add_skip_wake_word(const std::string &word) { this->skip_wake_words_.push_back(word); }
+  void add_alias(const std::string &word, const std::string &heard_as) { this->aliases_.emplace_back(word, heard_as); }
 
   Trigger<std::string> *get_wake_trigger() { return &this->wake_trigger_; }
 
@@ -60,6 +62,8 @@ class WakeVerify : public Component {
   void on_audio_(const std::vector<uint8_t> &data);
   size_t snapshot_(int16_t *out, size_t max_samples);
   bool is_skipped_(const std::string &wake_word) const;
+  /// match_score against the wake word and its aliases, whichever is best.
+  float word_score_(const std::string &transcript, const std::string &wake_word) const;
 
   microphone::MicrophoneSource *microphone_source_{nullptr};
   micro_wake_word::MicroWakeWord *micro_wake_word_{nullptr};
@@ -75,6 +79,7 @@ class WakeVerify : public Component {
   uint32_t decision_timeout_ms_{1500};
   float match_threshold_{0.75f};
   std::vector<std::string> skip_wake_words_;
+  std::vector<std::pair<std::string, std::string>> aliases_;  // (wake word, what speech-to-text hears)
 
   // Rolling buffer of the most recent mono 16 kHz samples, in PSRAM.
   int16_t *ring_{nullptr};

@@ -81,12 +81,16 @@ micro_wake_word:
     - id: hey_uncle_fred
       model: .esphome/test_models/hey_uncle_fred_20261211/hey_uncle_fred.json
       probability_cutoff: 0.93
-    # From 2026-12-12, local and unpublished, as on the XVF3800s: Spock, Wake Word Studio 2026-12-11
-    # run (Studio 0.93/5, recall 0.993 at 0 false accepts/hour on validation), at 0.96 as Hey Fred
-    # (worked well in a day on .169). Home Assistant checks it (Voice Support on .246).
-    - id: spock
-      model: .esphome/test_models/spock_20261211/spock.json
-      probability_cutoff: 0.96
+    # Spock removed 2026-12-18 at the user's request, replaced by Hey Spock and Mr Spock as on the
+    # XVF3800s (Wake Word Studio runs 2026-12-17 and 2026-12-18, local and unpublished; config/.esphome
+    # is gitignored). Both at 0.95 (test set: no false accepts from 0.92 / 0.91), worked well on .183.
+    # Mr Spock is said "Mister Spock": the trainer's TTS reads "Mr" that way.
+    - id: hey_spock
+      model: .esphome/test_models/hey_spock_20261217/hey_spock.json
+      probability_cutoff: 0.95
+    - id: mr_spock
+      model: .esphome/test_models/mr_spock_20261218/mr_spock.json
+      probability_cutoff: 0.95
 
 update:
   - platform: http_request

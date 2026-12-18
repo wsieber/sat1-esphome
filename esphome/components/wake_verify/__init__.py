@@ -37,6 +37,7 @@ CONF_POST_ROLL = "post_roll"
 CONF_DECISION_TIMEOUT = "decision_timeout"
 CONF_MATCH_THRESHOLD = "match_threshold"
 CONF_SKIP_WAKE_WORDS = "skip_wake_words"
+CONF_ALIASES = "aliases"
 CONF_MICRO_WAKE_WORD = "micro_wake_word"
 CONF_ON_WAKE = "on_wake"
 CONF_WAKE_WORD = "wake_word"
@@ -70,6 +71,8 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_DECISION_TIMEOUT, default="1500ms"): cv.positive_time_period_milliseconds,
         cv.Optional(CONF_MATCH_THRESHOLD, default=0.75): cv.percentage,
         cv.Optional(CONF_SKIP_WAKE_WORDS, default=[]): cv.ensure_list(cv.string),
+        # What speech-to-text reliably hears for a wake word, e.g. {"Spock": ["spark"]}; scored like the word.
+        cv.Optional(CONF_ALIASES, default={}): cv.Schema({cv.string: cv.ensure_list(cv.string)}),
         cv.Required(CONF_ON_WAKE): automation.validate_automation(single=True),
     }
 ).extend(cv.COMPONENT_SCHEMA)
@@ -106,6 +109,9 @@ async def to_code(config):
     cg.add(var.set_match_threshold(config[CONF_MATCH_THRESHOLD]))
     for word in config[CONF_SKIP_WAKE_WORDS]:
         cg.add(var.add_skip_wake_word(word))
+    for word, heard in config[CONF_ALIASES].items():
+        for heard_as in heard:
+            cg.add(var.add_alias(word, heard_as))
 
     await automation.build_automation(
         var.get_wake_trigger(), [(cg.std_string, "wake_word")], config[CONF_ON_WAKE]
